@@ -402,7 +402,6 @@ function calendario(pai, y, m, op) {
       b.onclick = function () { ir('dia/' + k); }; b.setAttribute('aria-label', n + ' de ' + MESES[m]);
       var pts = el('i', 'pts'), h = humorDe(d);
       if (temDia(d)) pts.appendChild(el('i', 'pt'));
-      if (planosDe(k).length) pts.appendChild(el('i', 'pt nos'));
       if (h) { b.style.setProperty('--h', h.c); b.classList.add('hum'); }
       b.appendChild(pts);
     } else if (temDia(d)) b.classList.add('cheio');
@@ -413,7 +412,13 @@ function calendario(pai, y, m, op) {
 
 /* ---------- aba Dias ---------- */
 function telaDias() {
-  var c = cabecalho('Meus dias', 'Toque em um dia para planejar'), t = C.today(), u = dono();
+  var c = cabecalho('Meus dias', 'Calendário só de ' + M.people()[M.me()].name + '. Toque em um dia para planejar'), t = C.today(), u = dono();
+  var q2 = quadro(c, 'Meu calendário', 'meses'), top = el('div', 'mes-top');
+  function passo(n) { return function () { var d = new Date(mesDias.y, mesDias.m + n, 1); mesDias = { y: d.getFullYear(), m: d.getMonth() }; mostrar(true); }; }
+  top.appendChild(botao('seta', '‹', passo(-1), 'Mês anterior')); top.appendChild(el('h2', null, MESES[mesDias.m] + ' ' + mesDias.y)); top.appendChild(botao('seta', '›', passo(1), 'Próximo mês'));
+  q2.appendChild(top); calendario(q2, mesDias.y, mesDias.m);
+  var lg = el('p', 'leg'); lg.appendChild(el('i', 'pt')); lg.appendChild(document.createTextNode('planejado ')); lg.appendChild(document.createTextNode('· a cor do dia é o seu humor'));
+  q2.appendChild(lg);
   var q = quadro(c, 'Meu dia, agora', 'semana'), r = el('div', 'sete'), ini = t - new Date().getDay();
   for (var i = 0; i < 7; i++) (function (n) {
     var k = C.key(n), dt = dataDe(k), b = botao('sd' + (n === t ? ' hoje' : ''), null, function () { ir('dia/' + k); }, dataCurta(k));
@@ -425,12 +430,6 @@ function telaDias() {
   q.appendChild(el('p', 'texto', pr.length ? 'Prioridade de hoje: ' + pr.slice(0, 3).map(function (x) { return x.t; }).join(' · ') : 'Nenhuma prioridade marcada para hoje.'));
   q.appendChild(botao('bt', 'Abrir o dia de hoje', function () { ir('dia/' + C.key(t)); }));
 
-  var q2 = quadro(c, null, 'meses'), top = el('div', 'mes-top');
-  function passo(n) { return function () { var d = new Date(mesDias.y, mesDias.m + n, 1); mesDias = { y: d.getFullYear(), m: d.getMonth() }; mostrar(true); }; }
-  top.appendChild(botao('seta', '‹', passo(-1), 'Mês anterior')); top.appendChild(el('h2', null, MESES[mesDias.m] + ' ' + mesDias.y)); top.appendChild(botao('seta', '›', passo(1), 'Próximo mês'));
-  q2.appendChild(top); calendario(q2, mesDias.y, mesDias.m);
-  var lg = el('p', 'leg'); lg.appendChild(el('i', 'pt')); lg.appendChild(document.createTextNode('planejado ')); lg.appendChild(el('i', 'pt nos')); lg.appendChild(document.createTextNode('plano a dois ')); lg.appendChild(document.createTextNode('· a cor do dia é o seu humor'));
-  q2.appendChild(lg);
   c.classList.add('duas');
 }
 
@@ -451,13 +450,6 @@ function telaDia(k) {
   var pal = el('label', 'palavra'); pal.appendChild(el('span', null, 'Palavra do dia'));
   pal.appendChild(campo('input', (get(u, id) || {}).palavra, 'uma palavra', 60, function (v) { mudar(u, id, function (d) { d.palavra = v; }); }));
   top.appendChild(pal); c.appendChild(top);
-
-  var pl = planosDe(k);
-  if (pl.length) {
-    var av = el('div', 'juntos');
-    pl.forEach(function (p) { av.appendChild(botao(null, tipoDe(p.d)[1] + ' ' + p.d.t + (p.d.h ? ', ' + p.d.h : '') + ' · com ' + M.people()[1 - M.me()].name, function () { abrirPlano(p.id); })); });
-    c.appendChild(av);
-  }
 
   var hs = quadro(c, 'Horários', 'horas'), H = (get(u, id) || {}).horas || {};
   for (var i = 5; i <= 24; i++) (function (h) {
