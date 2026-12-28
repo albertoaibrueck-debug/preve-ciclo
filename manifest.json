@@ -1,11 +1,11 @@
 {
   "name": "Mon Quotidien",
   "short_name": "Mon Quotidien",
-  "description": "Calendário menstrual do casal com previsões, frases e notificações.",
+  "description": "Planner do casal: ciclo, planos a dois e agenda individual de cada um.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#ebded6",
   "theme_color": "#e5c9be",
   "lang": "pt-BR",

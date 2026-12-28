@@ -1,11 +1,14 @@
 /* Mon Quotidien — service worker: funcionamento offline + notificações */
 importScripts('core.js');
 
-var SHELL = 'ciclo-shell-v3';
-var FILES = ['./', 'index.html', 'core.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
+/* Ao mudar qualquer arquivo do app, aumente este número: é ele que faz os celulares baixarem a versão nova. */
+var SHELL = 'ciclo-shell-v4';
+var FILES = ['./', 'index.html', 'style.css', 'planner.css', 'core.js', 'app.js', 'planner.js', 'parisienne.woff2', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(SHELL).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(SHELL).then(function (c) {
+    return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
@@ -13,18 +16,15 @@ self.addEventListener('activate', function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
-// Rede primeiro; se estiver offline, usa a cópia guardada.
+// Abre na hora com a cópia guardada; só vai à rede para o que não estiver nela.
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(
-    fetch(e.request).then(function (r) {
-      if (r.ok) { var copy = r.clone(); caches.open(SHELL).then(function (c) { c.put(e.request, copy); }); }
-      return r;
-    }).catch(function () {
-      return caches.open(SHELL).then(function (c) { return c.match(e.request, { ignoreSearch: true }); }).then(function (r) { return r || caches.open(SHELL).then(function (c) { return c.match('index.html'); }); });
-    })
-  );
+  e.respondWith(caches.open(SHELL).then(function (c) {
+    return c.match(e.request, { ignoreSearch: true }).then(function (r) {
+      return r || fetch(e.request).catch(function (err) { if (e.request.mode === 'navigate') return c.match('index.html'); throw err; });
+    });
+  }));
 });
 
 function readState() {
