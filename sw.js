@@ -2,7 +2,7 @@
 importScripts('core.js');
 
 /* Ao mudar qualquer arquivo do app, aumente este número: é ele que faz os celulares baixarem a versão nova. */
-var SHELL = 'ciclo-shell-v5';
+var SHELL = 'ciclo-shell-v6';
 var FILES = ['./', 'index.html', 'style.css', 'planner.css', 'core.js', 'app.js', 'planner.js', 'parisienne.woff2', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 
 self.addEventListener('install', function (e) {

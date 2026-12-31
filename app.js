@@ -206,6 +206,33 @@ function choosePerson(box) {
   });
   box.appendChild(r);
 }
+/* Garrafas de 500 ml: a meta vira garrafas e cada uma enche conforme a água anotada.
+   Ex.: meta de 2 L = 4 garrafas; 750 ml = 1 cheia e 1 pela metade. Passou da meta, aparecem garrafas extras. */
+var GARRAFA = 500, gSeq = 0;
+var G_CORPO = 'M9 3h6v5c0 3 4 4 4 9v20a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V17c0-5 4-6 4-9z';
+function garrafas(box, v, goal, onSet, peq) {
+  var caps = [], soma = 0;
+  while (soma < goal) { caps.push(Math.min(GARRAFA, goal - soma)); soma += caps[caps.length - 1]; }
+  var nMeta = caps.length;
+  while (soma < v) { caps.push(GARRAFA); soma += GARRAFA; }
+  var r = el('div', 'garrafas' + (peq ? ' peq' : '')), ini = 0;
+  caps.forEach(function (cap, i) {
+    var de = ini, ate = ini + cap, f = Math.max(0, Math.min(1, (v - de) / cap)); ini = ate;
+    var id = 'gc' + (++gSeq), h = 29 * f, cls = 'gf' + (f >= 1 ? ' on' : f > 0 ? ' meio' : '') + (i >= nMeta ? ' extra' : '');
+    var b = el(onSet ? 'button' : 'span', cls);
+    b.innerHTML = '<svg viewBox="0 0 24 44" aria-hidden="true"><defs><clipPath id="' + id + '"><path d="' + G_CORPO + '"/></clipPath></defs>' +
+      '<rect class="g-agua" clip-path="url(#' + id + ')" x="0" y="' + (41 - h).toFixed(1) + '" width="24" height="' + (h + 3).toFixed(1) + '"/>' +
+      '<path class="g-vidro" d="' + G_CORPO + '"/><rect class="g-tampa" x="8.5" y="1" width="7" height="3.2" rx="1"/></svg>';
+    if (cap < GARRAFA) b.appendChild(el('small', null, cap));
+    if (onSet) {
+      b.setAttribute('aria-label', 'Garrafa ' + (i + 1) + (cap < GARRAFA ? ' de ' + cap + ' ml' : '') + ': ' + Math.round(f * 100) + '% cheia');
+      b.onclick = function () { onSet(v === ate ? de : ate); };
+    }
+    r.appendChild(b);
+  });
+  box.appendChild(r);
+  return r;
+}
 function waterRows(box, d, onChange) {
   if (me == null) { choosePerson(box); return; }
   [me, 1 - me].forEach(function (p) {
@@ -215,17 +242,17 @@ function waterRows(box, d, onChange) {
     if (p === me) nm.appendChild(el('span', 'you', 'você'));
     top.appendChild(nm); top.appendChild(el('span', 'wnum', fmtMl(v) + ' / ' + fmtMl(goal)));
     row.appendChild(top);
-    var bar = el('div', 'bar'), fill = el('i', v >= goal ? 'full' : null);
-    fill.style.width = Math.min(100, Math.round(v / goal * 100)) + '%';
-    bar.appendChild(fill); row.appendChild(bar);
+    garrafas(row, v, goal, p === me ? function (ml) { setWater(d, p, ml); onChange(); } : null, p !== me);
     if (v >= goal) row.appendChild(el('div', 'wdone', '🎉 Meta batida!'));
     if (p === me) {
       var bt = el('div', 'wbtns');
       var mn = el('button', 'wb', '− 100 ml'); mn.disabled = v <= 0;
       mn.onclick = function () { setWater(d, p, v - 100); onChange(); };
-      var pl = el('button', 'wb plus', '💧 + 100 ml');
+      var pl = el('button', 'wb', '+ 100 ml');
       pl.onclick = function () { setWater(d, p, v + 100); onChange(); };
-      bt.appendChild(mn); bt.appendChild(pl); row.appendChild(bt);
+      var gr = el('button', 'wb plus', '💧 + 500 ml');
+      gr.onclick = function () { setWater(d, p, v + 500); onChange(); };
+      bt.appendChild(mn); bt.appendChild(pl); bt.appendChild(gr); row.appendChild(bt);
     }
     box.appendChild(row);
   });
@@ -236,6 +263,7 @@ function renderWater(t) {
   if (me != null) { var lk = el('button', 'linkb', 'Minha meta ✏️'); lk.onclick = openGoal; h.appendChild(lk); }
   box.appendChild(h);
   waterRows(box, C.key(t), render);
+  if (me != null) box.appendChild(el('p', 'note', 'Cada garrafa tem 500 ml. Toque numa garrafa para marcar até ela.'));
   if (!cfg && me != null) box.appendChild(el('p', 'note', 'Conecte a planilha em ⚙︎ para ver a água do outro celular.'));
 }
 var goalT;
@@ -605,7 +633,7 @@ function lembretePlano(antigo, novo) {
 
 window.MQ = {
   el: el, toast: toast, store: store, apiPost: apiPost, render: render, openDay: openDay, openCfg: openCfg, closeAll: closeAll,
-  choosePerson: choosePerson, waterVal: waterVal, setWater: setWater, fmtMl: fmtMl, lembretePlano: lembretePlano,
+  choosePerson: choosePerson, waterVal: waterVal, setWater: setWater, fmtMl: fmtMl, garrafas: garrafas, lembretePlano: lembretePlano,
   cfg: function () { return cfg; }, me: function () { return me; }, people: function () { return people; }
 };
 document.addEventListener('DOMContentLoaded', function () { render(); mirror(); loadWeather(); pull(); checkPush(); });

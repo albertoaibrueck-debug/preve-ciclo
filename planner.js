@@ -27,6 +27,53 @@ var ABAS = [
 ];
 var TEMA = { nos: '#e5c9be', p0: '#6E859C', p1: '#9C6E85' };
 
+/* ---------- cores e texturas ----------
+   Cada pessoa escolhe a paleta da própria área (e, se quiser, da aba Nós) e a textura de cada pasta.
+   Fica guardado neste aparelho: { 0: {...}, 1: {...} } em pc_visual. */
+var VINHO = ['#dc8f9d', '#e7b0ba', '#cf7486', '#f0c9cf', '#d68aa5', '#e9a9a3', '#c96f80', '#ebbcc8', '#d97f8f', '#e3a3b8', '#c7798f', '#efc0c4'];
+var PALETAS = {
+  vinho: { n: 'Vinho', v: { c: '#9b2f4a', cd: '#6d1830', cs: '#f6e1e5', cp: '#fdf7f8', cl: '#ebc7cf', fundo: '#f7ecee', ch: '#8e2a44', cht: '#fff4f1', chs: '#f2c6cf' },
+    cores: VINHO, aba: '#d9cdea', textura: true,
+    tons: [['Framboesa', '#b5485f', '#6a1229', '#f2d3bd'], ['Vinho', '#7f2038', '#4a0b1c', '#ecc3aa'], ['Rosa antigo', '#c97d8b', '#8e3448', '#f8e1d2'], ['Amora', '#8c3a5e', '#55173a', '#f1cdd9']] },
+  rosa: { n: 'Rosa', v: { c: '#9e675e', cd: '#7c4b43', cs: '#f6ece7', cp: '#fdf9f7', cl: '#e6d3cb', fundo: '#f3e8e2', ch: '#e5c9be', cht: '#5e3f39', chs: '#8a645b' },
+    cores: CORES, aba: '#efdcd3',
+    tons: [['Rosê', '#d9a99c', '#9e675e', '#fbefe9'], ['Terracota', '#b87566', '#7c4b43', '#f6e3da'], ['Nude', '#e5c9be', '#b48a7f', '#fffaf6']] },
+  malva: { n: 'Malva', v: { c: '#9C6E85', cd: '#774F64', cs: '#f0e3ea', cp: '#fcf8fa', cl: '#e0ccd6', fundo: '#f6eef2', ch: '#e3cdd9', cht: '#5c3a4d', chs: '#86607a' },
+    cores: CORES, aba: '#e6d9ef',
+    tons: [['Malva', '#a87a91', '#6e4459', '#f6e8ef'], ['Ameixa', '#7d4f66', '#4d2a3d', '#efd9e4'], ['Lilás', '#c3a6c9', '#7f5c86', '#fbf3fc']] },
+  azul: { n: 'Azul', v: { c: '#6E859C', cd: '#4A6178', cs: '#e2e9f0', cp: '#f8fafc', cl: '#cbd6e1', fundo: '#eef2f6', ch: '#cdd9e5', cht: '#33475b', chs: '#5a7189' },
+    cores: CORES, aba: '#dde6ef',
+    tons: [['Azul', '#7d93a9', '#4a6178', '#eef3f8'], ['Marinho', '#4a6178', '#2a3b4d', '#dfe8f1'], ['Céu', '#a9c0d6', '#5d7690', '#f7fbff']] }
+};
+var TEXTURAS = [['liso', 'Liso'], ['listra', 'Listras'], ['bolinha', 'Bolinhas'], ['xadrez', 'Xadrez']];
+function visual(p) {
+  var v = ((store.get('visual', {}) || {})[p]) || {};
+  return { pal: PALETAS[v.pal] ? v.pal : (+p === 1 ? 'vinho' : 'azul'), nos: v.nos == null ? +p === 1 : !!v.nos, pastas: v.pastas || {} };
+}
+function mudarVisual(p, fn) { var t = clone(store.get('visual', {})) || {}, v = visual(p); fn(v); t[p] = v; store.set('visual', t); }
+function paletaDe(p) { return PALETAS[visual(p).pal]; }
+function cor(i) { var me = M.me(); return (me == null ? CORES : paletaDe(me).cores)[i % 12]; }
+// Tema da tela atual: a paleta da pessoa (na aba Nós só se ela quiser), ou o rosa original do casal.
+function aplicarTema() {
+  var me = M.me(), b = document.body, pal = null;
+  if (me != null && (rota.tab !== 'nos' || visual(me).nos)) pal = visual(me).pal;
+  b.dataset.tema = pal || 'nos';
+  ['c', 'cd', 'cs', 'cp', 'cl', 'fundo', 'ch', 'cht', 'chs'].forEach(function (k) { if (pal) b.style.setProperty('--' + k, PALETAS[pal].v[k]); else b.style.removeProperty('--' + k); });
+  document.querySelector('meta[name=theme-color]').content = pal ? PALETAS[pal].v[rota.tab === 'nos' ? 'ch' : 'c'] : TEMA.nos;
+}
+// Pinta uma pasta (mês i) com a cor e a textura escolhidas.
+function estiloPasta(b, i, p) {
+  var v = visual(p), P = PALETAS[v.pal], c = v.pastas[i] || {};
+  var tx = c.tx || (P.textura ? ['listra', 'bolinha', 'xadrez'][i % 3] : 'liso');
+  var tom = c.tom != null ? c.tom : (P.textura ? i % P.tons.length : -1);
+  var t = P.tons[tom], forte = tx !== 'liso' || !!t;
+  b.classList.add('tx-' + tx); b.classList.toggle('forte', forte);
+  b.style.setProperty('--pb', t ? t[1] : P.cores[i]);
+  b.style.setProperty('--pe', t ? t[2] : 'color-mix(in srgb,' + P.cores[i] + ' 55%,#3a2430)');
+  b.style.setProperty('--pl', t ? t[3] : 'rgba(255,255,255,.8)');
+  b.style.setProperty('--pt', forte ? P.aba : P.cores[i]);
+}
+
 /* ---------- utilidades ---------- */
 function novoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function clone(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
@@ -262,9 +309,8 @@ function montarNav() {
 function mostrar(manterRolagem) {
   var y = window.scrollY; pendente = false;
   rota = lerRota();
-  var casal = rota.tab === 'nos', me = M.me(), tema = casal || me == null ? 'nos' : 'p' + me;
-  document.body.dataset.tema = tema;
-  document.querySelector('meta[name=theme-color]').content = TEMA[tema];
+  var casal = rota.tab === 'nos', me = M.me();
+  aplicarTema();
   document.querySelectorAll('.nav-b').forEach(function (b) { b.dataset.t === rota.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   $('app').hidden = !casal; pagina.hidden = casal; pagina.textContent = '';
   if (casal) M.render();
@@ -474,19 +520,22 @@ function telaDia(k) {
   hu.appendChild(hr);
   texto(quadro(c, 'Notas', 'notas2'), u, id, 'notas', 'Escreva aqui');
 }
-// Seis garrafinhas ligadas ao mesmo controle de água da aba do casal.
+// Garrafas de 500 ml ligadas ao mesmo controle de água da aba do casal.
 function agua(q, k, futuro) {
-  var me = M.me(), meta = M.people()[me].goal, r = el('div', 'garrafas'), info = el('p', 'texto');
+  var me = M.me(), box = el('div', 'agua-g');
   function pintar() {
-    var v = M.waterVal(k, me), cheias = Math.floor(v / meta * 6 + .02); r.textContent = '';
-    for (var i = 1; i <= 6; i++) (function (i) {
-      var b = botao('gf' + (i <= cheias ? ' on' : ''), null, function () { M.setWater(k, me, Math.round(meta * (i === cheias ? i - 1 : i) / 6)); pintar(); }, i + ' de 6 garrafinhas');
-      b.innerHTML = '<svg viewBox="0 0 24 44" aria-hidden="true"><path class="cheio" d="M5 17h14v20a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M9 3h6v5c0 3 4 4 4 9v20a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V17c0-5 4-6 4-9zM9 7h6"/></svg>';
-      b.disabled = futuro; r.appendChild(b);
-    })(i);
-    info.textContent = futuro ? 'Dá para marcar quando o dia chegar.' : M.fmtMl(v) + ' de ' + M.fmtMl(meta) + '. É o mesmo controle da aba Nós.';
+    var v = M.waterVal(k, me), meta = M.people()[me].goal; box.textContent = '';
+    M.garrafas(box, v, meta, futuro ? null : function (ml) { M.setWater(k, me, ml); pintar(); });
+    box.appendChild(el('p', 'texto', futuro ? 'Dá para marcar quando o dia chegar.' : M.fmtMl(v) + ' de ' + M.fmtMl(meta) + '. Cada garrafa tem 500 ml. É o mesmo controle da aba Nós.'));
+    if (!futuro) {
+      var bt = el('div', 'wbtns');
+      bt.appendChild(botao('wb', '− 100 ml', function () { M.setWater(k, me, v - 100); pintar(); })).disabled = v <= 0;
+      bt.appendChild(botao('wb', '+ 100 ml', function () { M.setWater(k, me, v + 100); pintar(); }));
+      bt.appendChild(botao('wb plus', '+ 500 ml', function () { M.setWater(k, me, v + 500); pintar(); }));
+      box.appendChild(bt);
+    }
   }
-  pintar(); q.appendChild(r); q.appendChild(info);
+  pintar(); q.appendChild(box);
 }
 // A lista de remédios vale para todos os dias; a marcação é de cada dia.
 function remedios(q, u, k) {
@@ -524,7 +573,7 @@ function telaAno() {
 
   var q = quadro(c, 'Calendário de ' + anoSel, 'doze-q'), g = el('div', 'doze');
   MESES.forEach(function (m, i) {
-    var b = botao('mm', null, function () { mesDias = { y: anoSel, m: i }; ir('dias'); }, 'Abrir ' + m); b.style.setProperty('--f', CORES[i]);
+    var b = botao('mm', null, function () { mesDias = { y: anoSel, m: i }; ir('dias'); }, 'Abrir ' + m); b.style.setProperty('--f', cor(i));
     b.appendChild(el('strong', null, m)); calendario(b, anoSel, i, { mini: 2 }); g.appendChild(b);
   });
   q.appendChild(g);
@@ -560,7 +609,7 @@ function telaMetas() {
     var b = el('div', 'barra'), i = el('i'); i.style.width = (n ? ok / n * 100 : 0) + '%'; b.appendChild(i); tot.appendChild(b);
   }
   cats.forEach(function (ct) {
-    var q = el('section', 'meta'); q.style.setProperty('--f', CORES[(ct.c * 2 + (ct.c > 5 ? 1 : 0)) % 12]);
+    var q = el('section', 'meta'); q.style.setProperty('--f', cor(ct.c * 2 + (ct.c > 5 ? 1 : 0)));
     var h = el('div', 'meta-h'); h.appendChild(el('span', null, ct.e)); h.appendChild(el('h2', null, ct.n));
     h.appendChild(botao('mini-b', '✎', function () { editarCat(u, ano, ct); }, 'Editar ' + ct.n)); q.appendChild(h);
     lista(q, u, 'gi:' + ano + ':' + ct.i, 'l', { dica: 'Adicionar meta', aoMudar: progresso }); g.appendChild(q);
@@ -589,16 +638,19 @@ function telaPastas() {
   var u = dono(), c = cabecalho('Minhas pastas', 'Anotações, resumos, fotos e documentos', null, true), g = el('div', 'pastas');
   MESES.forEach(function (m, i) {
     var mk = anoSel + '-' + p2(i + 1), n = listar(u, 'f:' + mk + ':').length, b = botao('pasta', null, function () { ir('pasta/' + mk); });
-    b.style.setProperty('--f', CORES[i]); b.appendChild(el('strong', null, m)); b.appendChild(el('small', null, n ? C.plural(n, 'item', 'itens') : 'vazia')); g.appendChild(b);
+    estiloPasta(b, i, +u); var et = el('span', 'etq'); et.appendChild(el('strong', null, m)); et.appendChild(el('small', null, n ? C.plural(n, 'item', 'itens') : 'vazia')); b.appendChild(et); g.appendChild(b);
   });
+  var tp = el('div', 'p-acoes'); tp.appendChild(botao('bt2', '🎨 Cores e texturas', function () { abrirVisual(null); })); c.appendChild(tp);
   c.appendChild(g);
 }
 var filtro = 'tudo';
 function telaPasta(mk) {
   var u = dono(), y = +mk.slice(0, 4), m = +mk.slice(5) - 1; anoSel = y;
   var c = cabecalho(MESES[m], String(y), 'pastas'); c.classList.add('duas');
-  c.style.setProperty('--f', CORES[m]);
+  c.style.setProperty('--f', cor(m));
   var lado = el('div', 'lado'); c.appendChild(lado);
+  var fx = botao('pasta faixa', null, function () { abrirVisual(m); }, 'Cor e textura desta pasta'); estiloPasta(fx, m, +u);
+  var fe = el('span', 'etq'); fe.appendChild(el('strong', null, '🎨 Cor e textura')); fe.appendChild(el('small', null, 'Toque para mudar esta pasta')); fx.appendChild(fe); lado.appendChild(fx);
   var q = quadro(lado, 'Palavra do mês'); q.appendChild(campo('input', (get(u, 'm:' + mk) || {}).palavra, 'Uma palavra ou intenção', 80, function (v) { mudar(u, 'm:' + mk, function (d) { d.palavra = v; }); }));
   calendario(quadro(lado, 'Calendário'), y, m);
   lista(quadro(lado, 'Para este mês'), u, 'm:' + mk, 'lista', { dica: 'Adicionar' });
@@ -761,7 +813,62 @@ function secaoPlanos(sh, k) {                       // dentro do registro do dia
   planosDe(k).forEach(function (p) { sh.appendChild(botao('addl cheio', tipoDe(p.d)[1] + ' ' + p.d.t + (p.d.h ? ', ' + p.d.h : ''), function () { M.closeAll(); abrirPlano(p.id); })); });
   if (k >= C.key(C.today())) sh.appendChild(botao('addl', '+ Planejar algo neste dia', function () { M.closeAll(); abrirPlano(null, k); }));
 }
+function abrirVisual(mesSel) {
+  var me = M.me(); if (me == null) return;
+  $('cfgOv').classList.remove('open');
+  var sel = mesSel == null ? null : mesSel;
+  function pintar() {
+    var y = $('plSheet').scrollTop, sh = folha('Cores e texturas'), v = visual(me);
+    sh.appendChild(el('div', 's-sub', 'Só muda o visual deste aparelho. Os seus dados continuam iguais.'));
+    sh.appendChild(el('div', 'sec', 'Paleta da sua área'));
+    var pr = el('div', 'paletas');
+    Object.keys(PALETAS).forEach(function (k) {
+      var P = PALETAS[k], b = botao('pal' + (v.pal === k ? ' on' : ''), null, function () { mudarVisual(me, function (x) { x.pal = k; }); aplicarTema(); mostrar(true); pintar(); }, 'Paleta ' + P.n);
+      var sw = el('span', 'sw'); [P.v.cd, P.v.c, P.tons[0][1], P.v.cs].forEach(function (c) { var i = el('i'); i.style.background = c; sw.appendChild(i); });
+      b.appendChild(sw); b.appendChild(el('span', null, P.n)); pr.appendChild(b);
+    });
+    sh.appendChild(pr);
+    var tn = botao('toggle' + (v.nos ? ' on' : ''), v.nos ? '✓ Usando também na aba Nós' : 'Usar também na aba Nós', function () { mudarVisual(me, function (x) { x.nos = !x.nos; }); aplicarTema(); M.render(); pintar(); });
+    tn.style.width = '100%'; tn.style.marginTop = '10px'; sh.appendChild(tn);
+
+    sh.appendChild(el('div', 'sec', 'Pastas'));
+    sh.appendChild(el('p', 'help', sel == null ? 'Escolha uma pasta para mudar a textura e a cor, ou mude todas de uma vez.' : 'Pasta de ' + MESES[sel] + ':'));
+    var g = el('div', 'pastas mini-p');
+    MESES.forEach(function (m, i) {
+      var b = botao('pasta' + (sel === i ? ' sel' : ''), null, function () { sel = sel === i ? null : i; pintar(); }, m);
+      estiloPasta(b, i, me); var et = el('span', 'etq'); et.appendChild(el('strong', null, m.slice(0, 3))); b.appendChild(et); g.appendChild(b);
+    });
+    sh.appendChild(g);
+    function aplicar(fn) { mudarVisual(me, function (x) { (sel == null ? MESES.map(function (_, i) { return i; }) : [sel]).forEach(function (i) { x.pastas[i] = x.pastas[i] || {}; fn(x.pastas[i], i); }); }); mostrar(true); pintar(); }
+    sh.appendChild(el('div', 'sec', sel == null ? 'Textura de todas' : 'Textura'));
+    var tr = el('div', 'tipos');
+    TEXTURAS.forEach(function (t) {
+      var on = sel != null && (v.pastas[sel] || {}).tx === t[0];
+      var b = botao('opt', null, function () { aplicar(function (c) { c.tx = t[0]; }); }, t[1]); b.appendChild(el('span', null, t[1])); estiloPasta(b, sel == null ? 0 : sel, me); b.className = 'opt amostra tx-' + t[0] + ' forte' + (on ? ' on' : ''); tr.appendChild(b);
+    });
+    sh.appendChild(tr);
+    sh.appendChild(el('div', 'sec', sel == null ? 'Cor de todas' : 'Cor'));
+    var cr = el('div', 'cores-p'), P = PALETAS[v.pal];
+    P.tons.forEach(function (t, j) {
+      var b = botao('tom' + (sel != null && (v.pastas[sel] || {}).tom === j ? ' on' : ''), null, function () { aplicar(function (c) { c.tom = j; }); }, t[0]);
+      b.style.background = t[1]; b.style.boxShadow = 'inset 0 -10px 0 ' + t[2]; cr.appendChild(b);
+      cr.appendChild(el('small', null, t[0]));
+    });
+    var bm = botao('tom mes' + (sel != null && (v.pastas[sel] || {}).tom === -1 ? ' on' : ''), null, function () { aplicar(function (c) { c.tom = -1; }); }, 'Cor do mês');
+    bm.style.background = 'linear-gradient(135deg,' + P.cores[0] + ',' + P.cores[5] + ',' + P.cores[10] + ')'; cr.appendChild(bm); cr.appendChild(el('small', null, 'Cor do mês'));
+    sh.appendChild(cr);
+    sh.appendChild(botao('ghost', 'Voltar ao padrão' + (sel == null ? ' em todas as pastas' : ' nesta pasta'), function () { mudarVisual(me, function (x) { if (sel == null) x.pastas = {}; else delete x.pastas[sel]; }); mostrar(true); pintar(); }));
+    sh.appendChild(botao('save', 'Pronto', M.closeAll));
+    sh.scrollTop = y;
+  }
+  pintar();
+}
 function secaoConfig(sh) {
+  if (M.me() != null) {
+    sh.appendChild(el('div', 'sec', '🎨 Cores e texturas'));
+    sh.appendChild(el('p', 'help', 'Paleta: ' + paletaDe(M.me()).n + (visual(M.me()).nos ? ', também na aba Nós.' : '.')));
+    sh.appendChild(botao('btn2', 'Escolher cores e texturas', function () { abrirVisual(null); }));
+  }
   var u = dono(); if (u == null) return;
   sh.appendChild(el('div', 'sec', '🔒 Área de ' + M.people()[u].name));
   sh.appendChild(el('span', 'pill' + (estado === 'ok' ? ' ok' : ''), textoEstado()));
@@ -787,9 +894,11 @@ function trocarSenha(p) {
 window.PL = {
   tab: function () { return rota.tab; }, renderCasal: renderCasal, planosDe: planosDe, secaoPlanos: secaoPlanos, secaoConfig: secaoConfig, sync: sync,
   trocouPessoa: function () { if (acesso && acesso.p !== M.me()) { acesso = null; store.set('pl_acesso', null); } mostrar(true); },
+  aplicarTema: function () { aplicarTema(); },
   fechar: function () { $('plOv').classList.remove('open'); }
 };
 rota = lerRota();
+aplicarTema();
 montarNav();
 $('plOv').addEventListener('click', function (e) { if (e.target === $('plOv')) M.closeAll(); });
 window.addEventListener('hashchange', function () { M.closeAll(); mostrar(); });

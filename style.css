@@ -130,3 +130,20 @@ textarea{resize:none;height:64px}
 .pill.ok{background:#dcfce7;color:#166534}
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1f2937;color:#fff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:99px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none;max-width:86vw;text-align:center}
 .toast.show{opacity:1}
+
+/* Garrafas de 500 ml (água) */
+.garrafas{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:9px;--ga:#7cb6f5;--gb:#2f6fcf}
+body:not([data-tema=nos]) .garrafas{--ga:color-mix(in srgb,var(--c) 62%,#fff);--gb:var(--cd)}
+.gf{position:relative;width:30px;height:54px;display:inline-flex;flex-direction:column;align-items:center;padding:0}
+.gf svg{width:100%;height:100%;overflow:visible}
+.gf .g-vidro{fill:none;stroke:var(--gb);stroke-width:1.5;stroke-linejoin:round}
+.gf .g-agua{fill:var(--ga);transition:y .25s,height .25s}
+.gf.on .g-agua{fill:color-mix(in srgb,var(--ga) 75%,var(--gb))}
+.gf .g-tampa{fill:var(--gb)}
+.gf.extra .g-vidro{stroke-dasharray:2.5 2}
+.gf small{position:absolute;bottom:-14px;font-size:9px;font-weight:700;color:var(--gb)}
+.garrafas:has(small){margin-bottom:12px}
+.garrafas.peq .gf{width:20px;height:36px}
+.garrafas.peq{gap:4px 5px}
+button.gf:active{transform:scale(.94)}
+.wbtns .wb{font-size:13px}
